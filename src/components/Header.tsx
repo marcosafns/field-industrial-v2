@@ -145,8 +145,8 @@ export function Header({ ready }: { ready: boolean }) {
               className="group shrink-0 transition-opacity duration-300 hover:opacity-85"
             >
               <FieldLogo
-                height={compact ? '2rem' : '2.4rem'}
-                className="transition-[height,font-size] duration-[600ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+                height={compact ? '2.6rem' : '3.1rem'}
+                className="transition-[height] duration-[600ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
               />
             </a>
 

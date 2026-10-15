@@ -1,47 +1,114 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { MARK_VIEWBOX } from './brand/FieldMark'
+import { PlateBevel, PlateGradient } from './brand/FieldMark'
+import {
+  BEVEL,
+  FIELD_AT,
+  FIELD_GLYPHS,
+  INDUSTRIAL_WEIGHT,
+  LOCKUP_H,
+  LOCKUP_VIEWBOX,
+  LOCKUP_W,
+  LOGO_TONES,
+  MARK_H,
+  MARK_SCALE,
+  MARK_W,
+  PLATE_BACK,
+  PLATE_FRONT,
+  PLATE_FRONT_SOLID,
+  PLATE_LEVELS,
+  RULES,
+  SLOPE,
+  SLOT,
+  TAGLINE_BOX,
+  slotBottom,
+  slotCut,
+  slotTop,
+} from './brand/geometry'
+import { INDUSTRIAL_GLYPHS, TAGLINE_GLYPHS } from './brand/glyphs'
+import { hero } from '../data/content'
 
 /* ------------------------------------------------------------------
-   Abertura — a marca é construída, não apenas exibida.
+   Abertura — a marca é construída, não apenas exibida, e termina
+   exatamente no logotipo original.
 
-   canteiro → traçado → montagem → acabamento → assinatura
+   canteiro → traçado → montagem → corte do "F" → acabamento → assinatura
 
    Toda a coreografia deriva de um único progresso 0→1, então nada
    dessincroniza se a duração mudar.
    ------------------------------------------------------------------ */
 
-const DURATION = 2600
+const DURATION = 3400
 /** Pausa na marca montada antes da cortina subir. */
-const HOLD = 560
+const HOLD = 650
 
-/** Contornos separados para que cada etapa do traçado tenha seu tempo. */
-const OUTLINE_BACK = 'M0 228 L390 0 L408 383 L310 458 L275 1248 L10 1088 Z'
-const OUTLINE_FRONT = 'M332 510 L698 296 L695 1128 L338 1348 Z'
-const OUTLINE_SLOT = 'M310 672 L492 566 L502 652 L320 758 Z'
-const FILL_FRONT = `${OUTLINE_FRONT} ${OUTLINE_SLOT}`
-
-const LEN_BACK = 3000
-const LEN_FRONT = 2600
-const LEN_SLOT = 640
+/** Janela [início, fim] de cada etapa, em fração do progresso. */
+const T = {
+  site: [0, 0.14],
+  guides: [0.03, 0.22],
+  traceBack: [0.06, 0.26],
+  traceFront: [0.13, 0.33],
+  fillBack: [0.28, 0.46],
+  fillFront: [0.33, 0.51],
+  cut: [0.5, 0.6],
+  finish: [0.58, 0.72],
+  camera: [0.62, 0.78],
+  field: [0.72, 0.9],
+  rules: [0.83, 0.91],
+  industrial: [0.83, 0.94],
+  tagline: [0.89, 0.985],
+} as const
 
 const STAGES: { at: number; label: string }[] = [
   { at: 0.0, label: 'Preparando canteiro' },
-  { at: 0.18, label: 'Traçando estrutura' },
-  { at: 0.48, label: 'Montando placas' },
-  { at: 0.74, label: 'Aplicando acabamento' },
-  { at: 0.93, label: 'Pronto' },
+  { at: 0.06, label: 'Traçando estrutura' },
+  { at: 0.28, label: 'Montando placas' },
+  { at: 0.5, label: 'Cortando o perfil' },
+  { at: 0.6, label: 'Aplicando acabamento' },
+  { at: 0.72, label: 'Assinando a marca' },
+  { at: 0.97, label: 'Pronto' },
 ]
 
-/** Mapeia p de [a,b] para [0,1] com suavização. */
-function phase(p: number, a: number, b: number, ease = true) {
-  const t = Math.max(0, Math.min(1, (p - a) / (b - a)))
-  return ease ? 1 - Math.pow(1 - t, 3) : t
+const clamp01 = (t: number) => Math.max(0, Math.min(1, t))
+const outCubic = (t: number) => 1 - (1 - t) ** 3
+const inOutCubic = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
+/** Posição de p dentro da janela [a, b], em 0→1. */
+const span = (p: number, [a, b]: readonly [number, number]) => clamp01((p - a) / (b - a))
+/** Sobe e desce dentro da janela — para brilhos de passagem. */
+const pulse = (t: number) => (t > 0 && t < 1 ? Math.sin(Math.PI * t) : 0)
+
+/** Região "já preenchida": abaixo da linha de nível y + 0,65·x = c. */
+const below = (c: number) => `M-400 ${c + 400 * SLOPE}L900 ${c - 900 * SLOPE}L900 1600L-400 1600Z`
+const levelLine = (c: number) => `M-400 ${c + 400 * SLOPE}L900 ${c - 900 * SLOPE}`
+
+/** Linhas de construção: prolongamentos das arestas do símbolo. */
+const GUIDES = [
+  ...[0, 214, 245, 296, 508].map((x) => `M${x} -240V1240`),
+  `M-260 ${192.4 + 260 * SLOPE}L760 ${192.4 - 760 * SLOPE}`,
+  `M-60 ${383 + 305 * SLOPE}L760 ${383 - 515 * SLOPE}`,
+  `M-60 ${1000 + 305 * SLOPE}L760 ${1000 - 515 * SLOPE}`,
+  `M-260 ${810 - 260 * SLOPE}L560 ${810 + 560 * SLOPE}`,
+]
+
+const CENTER = { x: (MARK_W * MARK_SCALE) / 2, y: LOCKUP_H / 2 }
+const TONE = LOGO_TONES.light
+const DRAW = { pathLength: 1, strokeDasharray: '1 1' } as const
+
+/** Largura do palco: a mesma regra do CSS (`w-[min(86vw,940px)]`). */
+function stageView() {
+  const width = Math.min(window.innerWidth * 0.86, 940)
+  const ppu = width / LOCKUP_W
+  const symbolPx = LOCKUP_H * ppu
+  const target = Math.min(window.innerHeight * 0.46, 400)
+  /** Escala inicial: o símbolo nasce grande e recua até o lockup. */
+  const zoom = Math.min(2.8, Math.max(1, target / symbolPx))
+  return { ppu, zoom }
 }
 
 export function Preloader({ onDone }: { onDone: () => void }) {
   const [p, setP] = useState(0)
   const [open, setOpen] = useState(true)
+  const [view] = useState(stageView)
   const closing = useRef(false)
 
   const finish = useCallback(() => {
@@ -73,20 +140,47 @@ export function Preloader({ onDone }: { onDone: () => void }) {
   }, [finish])
 
   // --- etapas ---
-  const site = phase(p, 0.0, 0.2) // canteiro: grade e marcas de registro
-  const drawBack = phase(p, 0.18, 0.36, false)
-  const drawFront = phase(p, 0.3, 0.46, false)
-  const drawSlot = phase(p, 0.44, 0.52, false)
-  const assemble = phase(p, 0.48, 0.76) // placas se aproximam
-  const material = phase(p, 0.74, 0.92) // preenchimento materializa
-  const sign = phase(p, 0.83, 0.97) // assinatura tipográfica
+  const site = outCubic(span(p, T.site))
+  const guides = span(p, T.guides)
+  const traceBack = inOutCubic(span(p, T.traceBack))
+  const traceFront = inOutCubic(span(p, T.traceFront))
+  const fillBack = inOutCubic(span(p, T.fillBack))
+  const fillFront = inOutCubic(span(p, T.fillFront))
+  const cut = inOutCubic(span(p, T.cut))
+  const finishT = span(p, T.finish)
+  const camera = inOutCubic(span(p, T.camera))
+  const rules = outCubic(span(p, T.rules))
+  const tagline = inOutCubic(span(p, T.tagline))
 
-  const gap = (1 - assemble) * 260
+  // o traçado some enquanto o material ocupa a placa
+  const outlineBack = 1 - span(p, [0.38, 0.52])
+  const outlineFront = 1 - span(p, [0.43, 0.56])
+  const scaffold = site * (1 - span(p, [0.6, 0.7])) // cotas
+  const guideAlpha = Math.min(guides * 3, 1) * (1 - span(p, [0.4, 0.56]))
+
+  // nível de preenchimento de cada placa (de baixo para cima, paralelo às arestas)
+  const lvlBack = PLATE_LEVELS.back.bottom + 30 - (PLATE_LEVELS.back.bottom - PLATE_LEVELS.back.top + 60) * fillBack
+  const lvlFront =
+    PLATE_LEVELS.front.bottom + 30 - (PLATE_LEVELS.front.bottom - PLATE_LEVELS.front.top + 60) * fillFront
+
+  // ponta do corte
+  const cutX = SLOT.x0 + (SLOT.x1 - SLOT.x0) * cut
+  const spark = pulse(cut) * 1.4
+
+  // brilho que corre pelas placas no acabamento
+  const sheen = pulse(span(p, [0.6, 0.76]))
+  const sheenAt = -620 + 1120 * span(p, [0.6, 0.76])
+  const ux = 1 / Math.hypot(1, SLOPE)
+  const uy = -SLOPE * ux
+
+  // câmera: símbolo grande no centro → posição exata no lockup
+  const zoom = view.zoom + (1 - view.zoom) * camera
+  const shift = (LOCKUP_W / 2 - CENTER.x) * (1 - camera)
+  /** px de tela → unidades do símbolo, na escala atual */
+  const px = (v: number) => v / (view.ppu * MARK_SCALE * zoom)
+
   const pct = Math.round(p * 100)
   const stage = [...STAGES].reverse().find((s) => p >= s.at)?.label ?? STAGES[0].label
-
-  // varredura que passa uma vez quando o material aparece
-  const scan = phase(p, 0.76, 0.9, false)
 
   return (
     <AnimatePresence onExitComplete={onDone}>
@@ -135,161 +229,245 @@ export function Preloader({ onDone }: { onDone: () => void }) {
             {/* --- prancha --- */}
             <div className="relative z-10 flex flex-1 items-center justify-center px-6">
               <motion.div
-                className="relative"
+                className="relative w-[min(86vw,940px)]"
+                style={{ aspectRatio: `${LOCKUP_W} / ${LOCKUP_H}` }}
                 exit={{ opacity: 0, y: -14 }}
                 transition={{ duration: 0.35, ease: 'easeIn' }}
               >
-                <div className="relative h-[40vh] max-h-[370px] min-h-[168px]">
-                  {/* cotas — linguagem de prancha de engenharia */}
-                  <span
-                    aria-hidden
-                    className="absolute top-0 -left-9 h-full w-px bg-silver-400/40 sm:-left-14"
-                    style={{ opacity: site * 0.9, transform: `scaleY(${site})`, transformOrigin: 'top' }}
-                  >
-                    <span className="absolute -top-px -left-[3px] h-px w-[7px] bg-silver-400/45" />
-                    <span className="absolute -bottom-px -left-[3px] h-px w-[7px] bg-silver-400/45" />
-                  </span>
-                  <span
-                    aria-hidden
-                    className="absolute -bottom-9 left-0 h-px w-full bg-silver-400/40 sm:-bottom-12"
-                    style={{ opacity: site * 0.9, transform: `scaleX(${site})`, transformOrigin: 'left' }}
-                  >
-                    <span className="absolute -top-[3px] -left-px h-[7px] w-px bg-silver-400/45" />
-                    <span className="absolute -top-[3px] -right-px h-[7px] w-px bg-silver-400/45" />
-                  </span>
-
-                  <svg
-                    viewBox={MARK_VIEWBOX}
-                    className="h-full w-auto overflow-visible"
-                    fill="none"
-                    role="img"
-                    aria-label="Field Industrial"
-                  >
-                    <defs>
-                      <linearGradient id="pl-back" x1="0" y1="0" x2="1" y2="0.85">
-                        <stop offset="0" stopColor="#2C4A63" />
-                        <stop offset="0.45" stopColor="#1B3448" />
-                        <stop offset="1" stopColor="#0C1E2C" />
-                      </linearGradient>
-                      <linearGradient id="pl-front" x1="0.05" y1="0" x2="0.95" y2="1">
-                        <stop offset="0" stopColor="#E8EBEE" />
-                        <stop offset="0.2" stopColor="#9AA3AC" />
-                        <stop offset="0.5" stopColor="#6E767E" />
-                        <stop offset="0.75" stopColor="#8D959D" />
-                        <stop offset="1" stopColor="#565D64" />
-                      </linearGradient>
-
-                      {/* luz de acabamento: faixa suave, não um bloco */}
-                      <linearGradient id="pl-sweep" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor="#FFB98C" stopOpacity="0" />
-                        <stop offset="0.5" stopColor="#FFD3B4" stopOpacity="0.85" />
-                        <stop offset="1" stopColor="#FFB98C" stopOpacity="0" />
-                      </linearGradient>
-
-                      <clipPath id="clip-back">
-                        <path d={OUTLINE_BACK} />
-                      </clipPath>
-                      <clipPath id="clip-front">
-                        <path d={FILL_FRONT} clipRule="evenodd" />
-                      </clipPath>
-                    </defs>
-
-                    {/* placa naval */}
-                    <g style={{ transform: `translateX(${-gap}px)` }}>
-                      <path
-                        d={OUTLINE_BACK}
-                        stroke="#93A2B2"
-                        strokeWidth="9"
-                        strokeLinejoin="round"
-                        strokeDasharray={LEN_BACK}
-                        strokeDashoffset={LEN_BACK * (1 - drawBack)}
-                        opacity={1 - material}
-                      />
-                      <path d={OUTLINE_BACK} fill="url(#pl-back)" opacity={material} />
-                      {scan > 0 && scan < 1 && (
-                        <g clipPath="url(#clip-back)">
-                          <rect
-                            x="-80"
-                            y={-260 + scan * 1820}
-                            width="880"
-                            height="260"
-                            fill="url(#pl-sweep)"
-                            opacity="0.5"
-                          />
-                        </g>
-                      )}
-                    </g>
-
-                    {/* placa em aço + rasgo do "F" */}
-                    <g style={{ transform: `translateX(${gap}px)` }}>
-                      <path
-                        d={OUTLINE_FRONT}
-                        stroke="#C6CED7"
-                        strokeWidth="9"
-                        strokeLinejoin="round"
-                        strokeDasharray={LEN_FRONT}
-                        strokeDashoffset={LEN_FRONT * (1 - drawFront)}
-                        opacity={1 - material}
-                      />
-                      <path
-                        d={OUTLINE_SLOT}
-                        stroke="#EF5A18"
-                        strokeWidth="9"
-                        strokeLinejoin="round"
-                        strokeDasharray={LEN_SLOT}
-                        strokeDashoffset={LEN_SLOT * (1 - drawSlot)}
-                        opacity={1 - material}
-                      />
-                      <path d={FILL_FRONT} fillRule="evenodd" fill="url(#pl-front)" opacity={material} />
-                      {scan > 0 && scan < 1 && (
-                        <g clipPath="url(#clip-front)">
-                          <rect
-                            x="-80"
-                            y={-260 + scan * 1820}
-                            width="880"
-                            height="260"
-                            fill="url(#pl-sweep)"
-                            opacity="0.75"
-                          />
-                        </g>
-                      )}
-                    </g>
-                  </svg>
-                </div>
-
-                {/* assinatura tipográfica */}
-                <div
-                  className="mt-9 flex flex-col items-center"
-                  style={{ opacity: sign, transform: `translateY(${(1 - sign) * 10}px)` }}
+                <svg
+                  viewBox={LOCKUP_VIEWBOX}
+                  className="absolute inset-0 h-full w-full overflow-visible"
+                  role="img"
+                  aria-label="Field Industrial"
                 >
-                  <span
-                    className="display text-white"
-                    style={{
-                      fontSize: 'clamp(1.3rem, 2.8vw, 1.95rem)',
-                      fontVariationSettings: "'wdth' 125",
-                      fontWeight: 400,
-                      letterSpacing: '0.34em',
-                      textIndent: '0.34em',
-                    }}
-                  >
-                    FIELD
-                  </span>
-                  <span className="mt-2.5 flex items-center gap-3">
-                    <span aria-hidden className="h-px w-5 bg-silver-400/50" />
-                    <span
-                      className="display text-silver-300"
-                      style={{
-                        fontSize: 'clamp(0.58rem, 0.95vw, 0.72rem)',
-                        fontVariationSettings: "'wdth' 112",
-                        letterSpacing: '0.42em',
-                        textIndent: '0.42em',
-                      }}
+                  <defs>
+                    <PlateGradient id="pl-gb" plate="back" />
+                    <PlateGradient id="pl-gf" plate="front" />
+                    <clipPath id="pl-cb">
+                      <path d={PLATE_BACK} />
+                    </clipPath>
+                    <clipPath id="pl-cf">
+                      <path d={PLATE_FRONT_SOLID} />
+                    </clipPath>
+                    <clipPath id="pl-cf-slot">
+                      <path d={PLATE_FRONT} />
+                    </clipPath>
+                    <clipPath id="pl-rise-b">
+                      <path d={below(lvlBack)} />
+                    </clipPath>
+                    <clipPath id="pl-rise-f">
+                      <path d={below(lvlFront)} />
+                    </clipPath>
+                    <mask id="pl-cut" maskUnits="userSpaceOnUse" x="-100" y="-100" width="800" height="1300">
+                      <rect x="-100" y="-100" width="800" height="1300" fill="#fff" />
+                      <path d={slotCut(cut)} fill="#000" />
+                    </mask>
+                    <linearGradient
+                      id="pl-sheen"
+                      gradientUnits="userSpaceOnUse"
+                      x1={(sheenAt - 150) * ux}
+                      y1={(sheenAt - 150) * uy}
+                      x2={(sheenAt + 150) * ux}
+                      y2={(sheenAt + 150) * uy}
                     >
-                      INDUSTRIAL
-                    </span>
-                    <span aria-hidden className="h-px w-5 bg-silver-400/50" />
-                  </span>
-                </div>
+                      <stop offset="0" stopColor="#fff" stopOpacity="0" />
+                      <stop offset="0.5" stopColor="#fff" stopOpacity="0.32" />
+                      <stop offset="1" stopColor="#fff" stopOpacity="0" />
+                    </linearGradient>
+                    <radialGradient id="pl-spark">
+                      <stop offset="0" stopColor="#ffd2b8" stopOpacity="1" />
+                      <stop offset="0.35" stopColor="#ef5a18" stopOpacity="0.55" />
+                      <stop offset="1" stopColor="#ef5a18" stopOpacity="0" />
+                    </radialGradient>
+                    <clipPath id="pl-tag">
+                      <rect
+                        x={TAGLINE_BOX.x - 2}
+                        y={TAGLINE_BOX.y}
+                        width={(TAGLINE_BOX.w + 4) * tagline}
+                        height={TAGLINE_BOX.h}
+                      />
+                    </clipPath>
+                  </defs>
+
+                  {/* ============ símbolo ============ */}
+                  <g
+                    transform={`translate(${shift} 0) translate(${CENTER.x} ${CENTER.y}) scale(${zoom}) translate(${-CENTER.x} ${-CENTER.y}) scale(${MARK_SCALE})`}
+                  >
+                    {/* cotas — linguagem de prancha de engenharia */}
+                    {scaffold > 0 && (
+                      <g stroke="#8b95a1" strokeWidth={px(1)} opacity={scaffold * 0.5} fill="none">
+                        <path d={`M-90 0V${MARK_H * site}`} />
+                        <path d={`M${-90 - px(4)} 0H${-90 + px(4)}M${-90 - px(4)} ${MARK_H}H${-90 + px(4)}`} opacity={site} />
+                        <path d={`M0 ${MARK_H + 110}H${MARK_W * site}`} />
+                        <path
+                          d={`M0 ${MARK_H + 110 - px(4)}V${MARK_H + 110 + px(4)}M${MARK_W} ${MARK_H + 110 - px(4)}V${MARK_H + 110 + px(4)}`}
+                          opacity={site}
+                        />
+                      </g>
+                    )}
+
+                    {/* linhas de construção */}
+                    {guideAlpha > 0 && (
+                      <g stroke="#8b95a1" strokeWidth={px(1)} fill="none" opacity={guideAlpha * 0.28}>
+                        {GUIDES.map((d) => (
+                          <path key={d} d={d} {...DRAW} strokeDashoffset={1 - guides} />
+                        ))}
+                      </g>
+                    )}
+
+                    {/* placa naval: material sobe em nível, paralelo às arestas */}
+                    <g clipPath="url(#pl-rise-b)">
+                      <path d={PLATE_BACK} fill="url(#pl-gb)" />
+                    </g>
+                    <g clipPath="url(#pl-cb)" opacity={pulse(fillBack)}>
+                      <path d={levelLine(lvlBack)} stroke="#dfe8ef" strokeWidth={px(1.6)} />
+                    </g>
+                    {outlineBack > 0 && (
+                      <path
+                        d={PLATE_BACK}
+                        fill="none"
+                        stroke="#93a2b2"
+                        strokeWidth={px(1.4)}
+                        strokeLinejoin="round"
+                        opacity={outlineBack}
+                        {...DRAW}
+                        strokeDashoffset={1 - traceBack}
+                      />
+                    )}
+
+                    {/* placa de aço */}
+                    <g clipPath="url(#pl-rise-f)">
+                      {cut < 1 ? (
+                        <path d={PLATE_FRONT_SOLID} fill="url(#pl-gf)" mask="url(#pl-cut)" />
+                      ) : (
+                        <path d={PLATE_FRONT} fill="url(#pl-gf)" />
+                      )}
+                    </g>
+                    <g clipPath="url(#pl-cf)" opacity={pulse(fillFront)}>
+                      <path d={levelLine(lvlFront)} stroke="#f1f3f5" strokeWidth={px(1.6)} />
+                    </g>
+                    {outlineFront > 0 && (
+                      <path
+                        d={PLATE_FRONT_SOLID}
+                        fill="none"
+                        stroke="#c6ced7"
+                        strokeWidth={px(1.4)}
+                        strokeLinejoin="round"
+                        opacity={outlineFront}
+                        {...DRAW}
+                        strokeDashoffset={1 - traceFront}
+                      />
+                    )}
+
+                    {/* corte do "F": a ferramenta entra pela aresta esquerda */}
+                    {spark > 0 && (
+                      <g opacity={Math.min(1, spark)}>
+                        <circle cx={cutX} cy={(slotTop(cutX) + slotBottom(cutX)) / 2} r={70} fill="url(#pl-spark)" />
+                        <path
+                          d={`M${cutX} ${slotTop(cutX)}V${slotBottom(cutX)}`}
+                          stroke="#ffb88f"
+                          strokeWidth={px(2)}
+                        />
+                      </g>
+                    )}
+
+                    {/* acabamento: chanfro de luz nas arestas + brilho que corre */}
+                    {finishT > 0 && (
+                      <g opacity={finishT}>
+                        <PlateBevel clip="pl-cb" lit={BEVEL.backLit} shade={BEVEL.backShade} />
+                        <PlateBevel clip="pl-cf-slot" lit={BEVEL.frontLit} shade={BEVEL.frontShade} />
+                      </g>
+                    )}
+                    {sheen > 0 && (
+                      <g opacity={sheen}>
+                        <g clipPath="url(#pl-cb)">
+                          <rect x="-50" y="-50" width="620" height="1100" fill="url(#pl-sheen)" />
+                        </g>
+                        <g clipPath="url(#pl-cf-slot)">
+                          <rect x="-50" y="-50" width="620" height="1100" fill="url(#pl-sheen)" />
+                        </g>
+                      </g>
+                    )}
+                  </g>
+
+                  {/* ============ assinatura ============ */}
+                  <g transform={`translate(${FIELD_AT[0]} ${FIELD_AT[1]})`}>
+                    {FIELD_GLYPHS.map((g, i) => {
+                      const start = T.field[0] + i * 0.03
+                      const t = span(p, [start, start + 0.08])
+                      if (t <= 0) return null
+                      // letras de dois traços: o principal leva 72% do tempo
+                      const strokeT = (k: number) =>
+                        g.trace.length === 1 ? t : k === 0 ? clamp01(t / 0.72) : clamp01((t - 0.72) / 0.28)
+                      return (
+                        <g key={g.d}>
+                          <mask id={`pl-l${i}`} maskUnits="userSpaceOnUse" x="-20" y="-20" width="930" height="140">
+                            {g.trace.map((d, k) => (
+                              <path
+                                key={d}
+                                d={d}
+                                fill="none"
+                                stroke="#fff"
+                                strokeWidth={22}
+                                {...DRAW}
+                                strokeDashoffset={1 - strokeT(k)}
+                              />
+                            ))}
+                          </mask>
+                          <path d={g.d} fill={TONE.field} mask={`url(#pl-l${i})`} />
+                        </g>
+                      )
+                    })}
+                  </g>
+
+                  {rules > 0 && (
+                    <g fill={TONE.rule}>
+                      <rect
+                        x={RULES.left[1] - (RULES.left[1] - RULES.left[0]) * rules}
+                        y={RULES.y}
+                        width={(RULES.left[1] - RULES.left[0]) * rules}
+                        height={RULES.h}
+                      />
+                      <rect
+                        x={RULES.right[0]}
+                        y={RULES.y}
+                        width={(RULES.right[1] - RULES.right[0]) * rules}
+                        height={RULES.h}
+                      />
+                    </g>
+                  )}
+
+                  {/* INDUSTRIAL: as letras se aproximam até o espaçamento final */}
+                  <g fill={TONE.industrial} stroke={TONE.industrial} strokeWidth={INDUSTRIAL_WEIGHT}>
+                    {INDUSTRIAL_GLYPHS.map((d, i) => {
+                      const start = T.industrial[0] + i * 0.01
+                      const t = outCubic(span(p, [start, start + 0.06]))
+                      if (t <= 0) return null
+                      return (
+                        <path key={d} d={d} opacity={t} transform={`translate(${(i - 4.5) * 8 * (1 - t)} 0)`} />
+                      )
+                    })}
+                  </g>
+
+                  {/* slogan, revelado da esquerda para a direita */}
+                  {tagline > 0 && (
+                    <>
+                      <g clipPath="url(#pl-tag)">
+                        <path d={TAGLINE_GLYPHS.before + TAGLINE_GLYPHS.after} fill={TONE.tagline} />
+                        <path d={TAGLINE_GLYPHS.into} fill={TONE.into} />
+                      </g>
+                      {tagline < 1 && (
+                        <rect
+                          x={TAGLINE_BOX.x + TAGLINE_BOX.w * tagline}
+                          y={TAGLINE_BOX.y - 2}
+                          width={2}
+                          height={TAGLINE_BOX.h + 4}
+                          fill={TONE.into}
+                        />
+                      )}
+                    </>
+                  )}
+                </svg>
               </motion.div>
             </div>
 
@@ -340,9 +518,7 @@ export function Preloader({ onDone }: { onDone: () => void }) {
               </div>
 
               <div className="mt-4 flex items-center justify-between gap-4">
-                <span className="label-tech text-silver-400/35">
-                  Turning challenges <span className="text-accent/70">into</span> opportunity
-                </span>
+                <span className="label-tech text-silver-400/35">{hero.eyebrow}</span>
                 <span className="label-tech hidden text-silver-400/35 sm:block">
                   Lençóis Paulista · SP
                 </span>

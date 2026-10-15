@@ -33,7 +33,10 @@ src/
 ├─ styles/index.css       # tokens de marca, utilitários e base
 ├─ lib/hooks.ts           # rolagem suave, viewport, contadores, seção ativa
 ├─ components/
-│  ├─ brand/FieldMark.tsx # símbolo vetorizado + lockup do logotipo
+│  ├─ brand/
+│  │  ├─ geometry.ts      # medidas do símbolo, do FIELD e do lockup
+│  │  ├─ glyphs.ts        # contornos de INDUSTRIAL e do slogan (gerados)
+│  │  └─ FieldMark.tsx    # componentes: símbolo e logotipo completo
 │  ├─ Preloader.tsx       # abertura: a marca é construída passo a passo
 │  ├─ Header.tsx · Footer.tsx
 │  └─ sections/           # um arquivo por capítulo da página
@@ -46,10 +49,14 @@ public/media/             # fotografia e logotipos de clientes
 - **Texto, números, contatos, lista de clientes** → `src/data/content.ts`.
   Nenhuma cópia está embutida nos componentes.
 - **Cores, tipografia, medidas** → bloco `@theme` em `src/styles/index.css`.
-- **Símbolo da marca** → `src/components/brand/FieldMark.tsx`. O símbolo é
-  vetor puro (duas placas + rasgo do "F"), então escala sem perda, adapta-se a
-  fundo claro ou escuro e é o mesmo desenho usado no favicon e na animação de
-  abertura.
+- **Marca** → `src/components/brand/`. Símbolo e logotipo são vetor puro,
+  medidos sobre a arte original: arestas verticais verticais, todas as outras
+  na mesma inclinação (tg 0,65 ≈ 33°), gradientes e chanfros de luz das placas
+  amostrados da arte. O FIELD é desenhado à mão (cantos de raio 20, "D" com a
+  haste chanfrada); INDUSTRIAL e o slogan são contornos da Montserrat Medium,
+  a família do original. Nada depende de fonte carregada, então o logotipo é
+  idêntico no cabeçalho, no rodapé, no favicon e no último quadro da abertura.
+  Se o slogan mudar, os contornos de `glyphs.ts` precisam ser regerados.
 
 ## Sistema de design
 
@@ -81,10 +88,13 @@ da Vercel; o link para compartilhar é sempre o alias de produção acima.
 
 ## Decisões que valem registro
 
-- **Abertura em cinco etapas** (`Preloader.tsx`): canteiro → traçado dos
-  contornos → corte do rasgo do "F" → montagem das placas → acabamento e
-  assinatura. Toda a coreografia deriva de um único progresso 0→1, então
-  mudar `DURATION` não dessincroniza nada. Clique pula a sequência.
+- **Abertura que termina no logotipo** (`Preloader.tsx`): canteiro → traçado
+  isométrico → as placas sobem em nível, paralelas às arestas → corte do rasgo
+  do "F" → chanfro de luz e brilho → o símbolo recua para a posição exata do
+  lockup enquanto o FIELD é desenhado traço a traço, seguido das réguas, do
+  INDUSTRIAL e do slogan. O último quadro é o logotipo original. Toda a
+  coreografia deriva de um único progresso 0→1, então mudar `DURATION` não
+  dessincroniza nada. Clique pula a sequência.
 - **Títulos vêm quebrados do conteúdo** (`headline: string[]`): a quebra de
   linha é decisão editorial, não acidente de largura. Trecho entre
   *asteriscos* recebe o acento laranja.

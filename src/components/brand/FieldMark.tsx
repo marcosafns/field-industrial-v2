@@ -1,34 +1,97 @@
-/**
- * Símbolo Field Industrial — vetorização das duas placas metálicas
- * do manual de identidade (placa naval ao fundo, placa em aço à frente
- * com o rasgo que forma o "F").
- *
- * Geometria traçada a partir da arte original: as arestas verticais
- * permanecem verticais e as horizontais seguem a mesma inclinação
- * isométrica (~ -30°), como no símbolo impresso.
- */
+import { useId } from 'react'
+import {
+  BEVEL,
+  FIELD_AT,
+  FIELD_GLYPHS,
+  INDUSTRIAL_WEIGHT,
+  LOCKUP_H,
+  LOCKUP_VIEWBOX,
+  LOCKUP_W,
+  LOGO_TONES,
+  MARK_SCALE,
+  MARK_VIEWBOX,
+  PLATE_BACK,
+  PLATE_FRONT,
+  PLATE_GRADIENTS,
+  RULES,
+} from './geometry'
+import { INDUSTRIAL_GLYPHS, TAGLINE_GLYPHS } from './glyphs'
 
-export const MARK_VIEWBOX = '0 0 700 1350'
+/** id único e válido dentro de `url(#…)` */
+function useSvgId(prefix: string) {
+  return prefix + useId().replace(/[^a-zA-Z0-9_-]/g, '')
+}
 
-/** Placa naval (traseira) */
-export const PLATE_BACK = 'M0 228 L390 0 L408 383 L310 458 L275 1248 L10 1088 Z'
+export function PlateGradient({ id, plate }: { id: string; plate: keyof typeof PLATE_GRADIENTS }) {
+  const g = PLATE_GRADIENTS[plate]
+  return (
+    <linearGradient
+      id={id}
+      gradientUnits="userSpaceOnUse"
+      x1={g.from[0]}
+      y1={g.from[1]}
+      x2={g.to[0]}
+      y2={g.to[1]}
+    >
+      {g.stops.map((c, i) => (
+        <stop key={c} offset={i / (g.stops.length - 1)} stopColor={c} />
+      ))}
+    </linearGradient>
+  )
+}
 
-/** Placa em aço (frontal) com o rasgo do "F" — regra evenodd */
-export const PLATE_FRONT =
-  'M332 510 L698 296 L695 1128 L338 1348 Z M310 672 L492 566 L502 652 L320 758 Z'
+/** Brilho e sombra das arestas, recortados pela própria placa. */
+export function PlateBevel({ clip, lit, shade }: { clip: string; lit: string; shade: string }) {
+  return (
+    <g clipPath={`url(#${clip})`} fill="none" strokeWidth={11} strokeLinejoin="round" strokeLinecap="round">
+      <path d={lit} stroke="#d5e0e8" strokeOpacity={0.55} />
+      <path d={shade} stroke="#000" strokeOpacity={0.4} />
+    </g>
+  )
+}
 
-type Props = {
+/** As duas placas, em coordenadas do símbolo. */
+function MarkArt({ variant }: { variant: 'brand' | 'mono' }) {
+  const id = useSvgId('fm')
+
+  if (variant === 'mono') {
+    return (
+      <g fill="currentColor">
+        <path d={PLATE_BACK} fillOpacity={0.55} />
+        <path d={PLATE_FRONT} />
+      </g>
+    )
+  }
+
+  return (
+    <g>
+      <defs>
+        <PlateGradient id={`${id}-b`} plate="back" />
+        <PlateGradient id={`${id}-f`} plate="front" />
+        <clipPath id={`${id}-cb`}>
+          <path d={PLATE_BACK} />
+        </clipPath>
+        <clipPath id={`${id}-cf`}>
+          <path d={PLATE_FRONT} />
+        </clipPath>
+      </defs>
+      <path d={PLATE_BACK} fill={`url(#${id}-b)`} />
+      <PlateBevel clip={`${id}-cb`} lit={BEVEL.backLit} shade={BEVEL.backShade} />
+      <path d={PLATE_FRONT} fill={`url(#${id}-f)`} />
+      <PlateBevel clip={`${id}-cf`} lit={BEVEL.frontLit} shade={BEVEL.frontShade} />
+    </g>
+  )
+}
+
+type MarkProps = {
   className?: string
   /** 'brand' = naval + aço · 'mono' = uma cor só */
   variant?: 'brand' | 'mono'
   title?: string
 }
 
-let uid = 0
-
-export function FieldMark({ className, variant = 'brand', title }: Props) {
-  const id = `fm${(uid = (uid + 1) % 1e6)}`
-
+/** Só o símbolo — as duas placas. */
+export function FieldMark({ className, variant = 'brand', title }: MarkProps) {
   return (
     <svg
       viewBox={MARK_VIEWBOX}
@@ -36,101 +99,69 @@ export function FieldMark({ className, variant = 'brand', title }: Props) {
       role={title ? 'img' : 'presentation'}
       aria-label={title}
       aria-hidden={title ? undefined : true}
-      fill="none"
     >
-      {variant === 'brand' && (
-        <defs>
-          <linearGradient id={`${id}-back`} x1="0" y1="0" x2="1" y2="0.85">
-            <stop offset="0" stopColor="#2C4A63" />
-            <stop offset="0.45" stopColor="#1B3448" />
-            <stop offset="1" stopColor="#0C1E2C" />
-          </linearGradient>
-          <linearGradient id={`${id}-front`} x1="0.05" y1="0" x2="0.95" y2="1">
-            <stop offset="0" stopColor="#E8EBEE" />
-            <stop offset="0.18" stopColor="#9AA3AC" />
-            <stop offset="0.46" stopColor="#6E767E" />
-            <stop offset="0.72" stopColor="#8D959D" />
-            <stop offset="1" stopColor="#565D64" />
-          </linearGradient>
-        </defs>
-      )}
-
-      <path
-        d={PLATE_BACK}
-        fill={variant === 'brand' ? `url(#${id}-back)` : 'currentColor'}
-        fillOpacity={variant === 'brand' ? 1 : 0.55}
-      />
-      <path
-        d={PLATE_FRONT}
-        fillRule="evenodd"
-        fill={variant === 'brand' ? `url(#${id}-front)` : 'currentColor'}
-      />
+      <MarkArt variant={variant} />
     </svg>
   )
 }
 
 /**
- * Logotipo completo — símbolo + assinatura tipográfica.
- * A palavra FIELD usa o eixo de largura da Archivo para reproduzir
- * o lettering expandido do original sem depender de imagem.
+ * Logotipo completo, num único SVG em vetor puro: a proporção entre
+ * símbolo, FIELD e INDUSTRIAL é a da arte original, em qualquer tamanho.
  */
 export function FieldLogo({
-  height = '2.5rem',
+  height = '3rem',
   className = '',
   tone = 'light',
+  tagline = false,
+  title = 'Field Industrial',
 }: {
-  /** Altura do símbolo. Todo o lockup é dimensionado em `em` a partir dela. */
+  /** Altura do lockup (= altura do símbolo). A largura acompanha a proporção. */
   height?: string
   className?: string
-  tone?: 'light' | 'dark'
+  /** 'light' = sobre fundo escuro · 'dark' = sobre fundo claro */
+  tone?: keyof typeof LOGO_TONES
+  /** Inclui "Turning challenges into opportunities" sob o INDUSTRIAL. */
+  tagline?: boolean
+  title?: string
 }) {
-  const primary = tone === 'light' ? 'text-white' : 'text-navy-900'
-  const secondary = tone === 'light' ? 'text-silver-400' : 'text-steel'
+  const c = LOGO_TONES[tone]
 
   return (
-    <span
-      className={`inline-flex items-center gap-[0.3em] ${className}`}
-      style={{ height, fontSize: height, lineHeight: 1 }}
+    <svg
+      viewBox={LOCKUP_VIEWBOX}
+      className={`block shrink-0 ${className}`}
+      style={{ height, width: 'auto', aspectRatio: `${LOCKUP_W} / ${LOCKUP_H}` }}
+      role="img"
+      aria-label={title}
     >
-      <FieldMark className="h-full w-auto shrink-0" title="Field Industrial" />
+      <g transform={`scale(${MARK_SCALE})`}>
+        <MarkArt variant="brand" />
+      </g>
 
-      <span
-        aria-hidden
-        className={`mx-[0.16em] h-[72%] w-px shrink-0 ${
-          tone === 'light' ? 'bg-white/25' : 'bg-navy-900/22'
-        }`}
+      <g transform={`translate(${FIELD_AT[0]} ${FIELD_AT[1]})`} fill={c.field}>
+        {FIELD_GLYPHS.map((g) => (
+          <path key={g.d} d={g.d} />
+        ))}
+      </g>
+
+      <g fill={c.rule}>
+        <rect x={RULES.left[0]} y={RULES.y} width={RULES.left[1] - RULES.left[0]} height={RULES.h} />
+        <rect x={RULES.right[0]} y={RULES.y} width={RULES.right[1] - RULES.right[0]} height={RULES.h} />
+      </g>
+      <path
+        d={INDUSTRIAL_GLYPHS.join('')}
+        fill={c.industrial}
+        stroke={c.industrial}
+        strokeWidth={INDUSTRIAL_WEIGHT}
       />
 
-      <span className="flex flex-col justify-center">
-        <span
-          className={`display ${primary}`}
-          style={{
-            fontSize: '0.56em',
-            lineHeight: 1,
-            fontVariationSettings: "'wdth' 125",
-            fontWeight: 400,
-            letterSpacing: '0.15em',
-            textIndent: '0.15em',
-          }}
-        >
-          FIELD
-        </span>
-
-        <span
-          className={`${secondary} mt-[0.055em] flex items-center gap-[0.5em]`}
-          style={{ fontSize: '0.2em', lineHeight: 1 }}
-        >
-          <span aria-hidden className="h-px w-[1.1em] shrink-0 bg-current opacity-55" />
-          <span
-            className="display whitespace-nowrap"
-            style={{ fontVariationSettings: "'wdth' 112", letterSpacing: '0.26em', fontWeight: 400 }}
-          >
-            INDUSTRIAL
-          </span>
-          <span aria-hidden className="h-px w-[1.1em] shrink-0 bg-current opacity-55" />
-        </span>
-
-      </span>
-    </span>
+      {tagline && (
+        <g>
+          <path d={TAGLINE_GLYPHS.before + TAGLINE_GLYPHS.after} fill={c.tagline} />
+          <path d={TAGLINE_GLYPHS.into} fill={c.into} />
+        </g>
+      )}
+    </svg>
   )
 }

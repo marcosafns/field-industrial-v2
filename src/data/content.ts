@@ -8,7 +8,7 @@ export const company = {
   legal: 'Fernando H de Lima Engenharia',
   cnpj: '48.922.137/0001-20',
   crea: 'CREA 2687892',
-  tagline: 'Turning challenges into opportunity',
+  tagline: 'Turning challenges into opportunities',
   city: 'Lençóis Paulista — SP',
   zip: 'CEP 18683-804',
   phone: '(14) 99757-5433',
