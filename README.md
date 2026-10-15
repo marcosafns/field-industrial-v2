@@ -77,14 +77,31 @@ símbolo — é o detalhe que amarra cartões, botões e imagens à marca.
 
 ## Publicação
 
-Produção: **https://field-industrial.vercel.app**
+Produção: **https://fieldindustrial.com.br**, na VPS do cliente, que serve
+apenas arquivos estáticos (Apache). O site é 100% estático: o build gera
+HTML, CSS, JS, imagens e o `.htaccess` — nada roda no servidor.
 
 ```bash
-npx vercel deploy --prod
+npm run build      # gera dist/
 ```
 
-O URL específico de cada deploy (`…-km-sites.vercel.app`) fica atrás do login
-da Vercel; o link para compartilhar é sempre o alias de produção acima.
+Envie **o conteúdo** de `dist/` (não a pasta em si) para a raiz pública do
+domínio por FTP/SFTP:
+
+- Inclua o `.htaccess`. É arquivo oculto e muitos clientes de FTP o escondem
+  por padrão; sem ele o site perde HTTPS forçado, compressão e cache.
+- Substitua a pasta `assets/` inteira. Cada build gera nomes novos (com hash)
+  e os arquivos antigos ficariam órfãos no servidor.
+- Os caminhos começam em `/`: o site espera ficar na raiz do domínio. Para
+  publicar numa subpasta, ajuste `base` no `vite.config.ts`.
+- `dist/` não vai para o git (está no `.gitignore`); o repositório guarda só
+  o código-fonte.
+
+Para conferir o build antes de enviar: `npm run preview`.
+
+Prévia na Vercel: **https://field-industrial.vercel.app** (`npx vercel deploy
+--prod`). O URL específico de cada deploy (`…-km-sites.vercel.app`) fica atrás
+do login da Vercel; o link para compartilhar é sempre esse alias.
 
 ## Decisões que valem registro
 
