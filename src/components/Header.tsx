@@ -18,23 +18,24 @@ function UtilityBar({ collapsed }: { collapsed: boolean }) {
       style={{ height: collapsed ? 0 : 38, opacity: collapsed ? 0 : 1 }}
       aria-hidden={collapsed}
     >
-      <div className="shell flex h-[38px] items-center justify-between gap-8">
-        <span className="label-tech flex items-center gap-2.5 text-silver-400/60">
+      <div className="shell flex h-[38px] items-center justify-between gap-4 sm:gap-8">
+        {/* em telas estreitas o rastreamento aperta para tudo caber numa linha */}
+        <span className="label-tech flex min-w-0 items-center gap-2.5 text-silver-400/60 max-sm:tracking-[0.16em]">
           <span aria-hidden className="h-1 w-1 shrink-0 bg-accent" />
-          <span className="hidden sm:inline">{company.city}</span>
-          <span className="sm:hidden">Lençóis Paulista</span>
+          <span className="hidden truncate sm:inline">{company.city}</span>
+          <span className="truncate sm:hidden">Lençóis Paulista</span>
         </span>
 
-        <div className="flex items-center gap-5 sm:gap-8">
+        <div className="flex shrink-0 items-center gap-4 sm:gap-8">
           <a
             href={company.phoneHref}
-            className="label-tech text-silver-400/70 transition-colors duration-300 hover:text-white"
+            className="label-tech whitespace-nowrap text-silver-400/70 transition-colors duration-300 hover:text-white max-sm:tracking-[0.16em]"
           >
             {company.phone}
           </a>
           <a
             href={`mailto:${company.email}`}
-            className="label-tech hidden text-silver-400/70 transition-colors duration-300 hover:text-white md:inline"
+            className="label-tech hidden whitespace-nowrap text-silver-400/70 transition-colors duration-300 hover:text-white lg:inline"
           >
             {company.email}
           </a>
@@ -68,7 +69,7 @@ function NavLink({ item, active }: { item: (typeof nav)[number]; active: boolean
     >
       <span className="flex items-baseline gap-1.5">
         <span
-          className={`label-tech text-[8.5px] transition-colors duration-500 ${
+          className={`label-tech hidden text-[8.5px] transition-colors duration-500 xl:inline ${
             active ? 'text-accent' : 'text-silver-400/35 group-hover:text-accent/70'
           }`}
         >
@@ -150,7 +151,7 @@ export function Header({ ready }: { ready: boolean }) {
               />
             </a>
 
-            <nav className="hidden items-stretch gap-8 self-stretch lg:flex" aria-label="Seções">
+            <nav className="hidden items-stretch gap-6 self-stretch lg:flex xl:gap-8" aria-label="Seções">
               {nav.map((item) => (
                 <NavLink key={item.id} item={item} active={active === item.id} />
               ))}
@@ -167,7 +168,7 @@ export function Header({ ready }: { ready: boolean }) {
                   aria-hidden
                   className="absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-[550ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-y-100"
                 />
-                <span className="label-tech relative z-10 flex items-center gap-2.5 text-white">
+                <span className="label-tech relative z-10 flex items-center gap-2.5 whitespace-nowrap text-white">
                   Falar com a Field
                   <svg viewBox="0 0 16 10" className="h-[8px] w-[13px] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1" fill="none" aria-hidden>
                     <path d="M0 5h14M10 1l4 4-4 4" stroke="currentColor" strokeWidth="1.4" />

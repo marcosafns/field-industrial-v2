@@ -50,7 +50,7 @@ export const metrics = [
 export const about = {
   index: '01',
   kicker: 'Quem somos',
-  headline: ['Planejamento estratégico', 'de empreendimentos', '*industriais*'],
+  headline: ['Planejamento estratégico de', 'empreendimentos', '*industriais*'],
   paragraphs: [
     'A Field Industrial é especializada no planejamento estratégico de empreendimentos industriais. Atuamos na estruturação de grandes paradas de manutenção, obras industriais e projetos de engenharia.',
     'Integramos conhecimento técnico, planejamento e gestão de riscos para transformar desafios complexos em resultados previsíveis e sustentáveis.',

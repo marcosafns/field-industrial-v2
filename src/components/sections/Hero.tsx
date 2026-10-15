@@ -61,9 +61,9 @@ export function Hero({ ready }: { ready: boolean }) {
           <span className="block overflow-hidden">
             <motion.span
               {...enter(0.15)}
-              className="label-tech flex items-center gap-3 text-silver-300/80"
+              className="label-tech flex items-center gap-3 whitespace-nowrap text-silver-300/80 max-sm:tracking-[0.17em]"
             >
-              <span aria-hidden className="h-px w-8 bg-accent" />
+              <span aria-hidden className="h-px w-5 shrink-0 bg-accent sm:w-8" />
               {hero.eyebrow}
             </motion.span>
           </span>

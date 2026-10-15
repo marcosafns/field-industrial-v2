@@ -134,21 +134,29 @@ export function useMediaQuery(query: string) {
 /** Seção ativa para a navegação. */
 export function useActiveSection(ids: string[]) {
   const [active, setActive] = useState<string | null>(null)
+  const key = ids.join('|')
   useEffect(() => {
+    // O observador só avisa o que mudou; o estado de cada seção fica aqui,
+    // para que a faixa central fora de qualquer seção (herói, indicadores)
+    // desmarque o menu em vez de manter a última seção visitada.
+    const ratios = new Map<string, number>()
     const io = new IntersectionObserver(
       (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
-        if (visible) setActive(visible.target.id)
+        entries.forEach((e) => ratios.set(e.target.id, e.isIntersecting ? e.intersectionRatio || 1e-6 : 0))
+        let best: string | null = null
+        let max = 0
+        ratios.forEach((r, id) => {
+          if (r > max) [best, max] = [id, r]
+        })
+        setActive(best)
       },
       { rootMargin: '-45% 0px -45% 0px', threshold: [0, 0.25, 0.5, 1] },
     )
-    ids.forEach((id) => {
+    key.split('|').forEach((id) => {
       const el = document.getElementById(id)
       if (el) io.observe(el)
     })
     return () => io.disconnect()
-  }, [ids.join('|')])
+  }, [key])
   return active
 }
