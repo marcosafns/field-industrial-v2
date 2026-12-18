@@ -119,5 +119,5 @@ dos arquivos.
    `media/`, a pasta `assets/` anterior).
 4. Na Cloudflare, *Purge everything* para ninguém ficar com a versão antiga.
 
-A cópia em https://field-industrial.vercel.app é da publicação antiga;
-`npx vercel deploy --prod` a atualiza.
+A cópia em https://field-industrial.vercel.app serve para conferir a versão
+antes de subir na HostLP; `npx vercel deploy --prod` a atualiza.
