@@ -1,33 +1,18 @@
-import { company, contact } from '../../data/content'
-import { ActionLink, Fade, Headline } from '../ui/primitives'
-
-const channels = [
-  { k: 'Telefone · WhatsApp', v: company.phone, href: company.phoneHref },
-  { k: 'E-mail', v: company.email, href: `mailto:${company.email}` },
-  { k: 'Escritório', v: `${company.city} · ${company.zip}`, href: null },
-  { k: 'Site', v: company.site, href: 'https://fieldindustrial.com.br' },
-]
+import { Fragment } from 'react'
+import { company, contact, cta, social } from '../../data/content'
+import { ActionLink, Fade, Headline, SectionRule } from '../ui/primitives'
 
 export function Contact() {
   return (
     <section id="contato" className="relative isolate overflow-hidden bg-ink">
-      {/* Imagem de fundo tratada */}
-      <div aria-hidden className="absolute inset-0 -z-10">
-        <img
-          src="/media/hero.jpg"
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover opacity-40"
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, #05080C 0%, rgba(4,16,31,0.86) 42%, rgba(5,8,12,0.96) 100%)',
-          }}
-        />
-      </div>
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10"
+        style={{
+          background:
+            'linear-gradient(180deg, #05080C 0%, rgba(4,16,31,0.86) 42%, rgba(5,8,12,0.96) 100%)',
+        }}
+      />
       <div aria-hidden className="grid-field absolute inset-0 -z-10 opacity-25" />
 
       {/* Divisa em galão — device gráfico da apresentação institucional */}
@@ -44,11 +29,7 @@ export function Contact() {
       </svg>
 
       <div className="shell relative py-24 sm:py-32 lg:py-40">
-        <div className="flex items-center gap-5 pb-12 sm:pb-16">
-          <span className="label-tech text-accent">{contact.kicker}</span>
-          <span aria-hidden className="h-px flex-1 bg-white/12" />
-          <span className="label-tech hidden text-silver-400/60 sm:block">Resposta em 24h</span>
-        </div>
+        <SectionRule label={contact.kicker} />
 
         <div className="grid gap-14 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-7">
@@ -56,68 +37,79 @@ export function Contact() {
               <Headline lines={contact.headline} size="clamp(2.1rem, 5vw, 4.5rem)" />
             </h2>
 
-            <Fade delay={0.2}>
-              <p className="lede mt-8 max-w-[38rem] text-silver-300">{contact.lede}</p>
+            <Fade>
+              <p className="lede mt-8 max-w-[38rem] text-silver-300">{contact.text}</p>
             </Fade>
 
-            <Fade delay={0.28}>
-              <div className="mt-10 flex flex-wrap items-center gap-4">
-                <ActionLink href={company.whatsapp} external>
-                  Falar no WhatsApp
+            <Fade>
+              <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+                <ActionLink href={company.whatsapp} external icon="whatsapp" className="justify-center">
+                  {cta.whatsapp}
                 </ActionLink>
-                <ActionLink href={`mailto:${company.email}`} variant="ghost" className="text-white">
-                  Enviar e-mail
+                <ActionLink
+                  href={`mailto:${company.email}`}
+                  variant="ghost"
+                  className="justify-center text-white"
+                >
+                  {cta.email}
                 </ActionLink>
               </div>
-            </Fade>
-
-            <Fade delay={0.34}>
-              <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-3">
-                {contact.assurances.map((a) => (
-                  <li key={a} className="flex items-center gap-2.5 text-[13px] text-silver-400">
-                    <span aria-hidden className="h-1 w-1 shrink-0 bg-accent" />
-                    {a}
-                  </li>
-                ))}
-              </ul>
             </Fade>
           </div>
 
           {/* Ficha de contato */}
-          <Fade delay={0.15} className="lg:col-span-5">
+          <Fade className="lg:col-span-5">
             <div className="relative border border-white/12 bg-graphite/70 backdrop-blur-md bevel-tr">
               <div className="border-b border-white/10 px-7 py-5 sm:px-9">
-                <span className="label-tech text-silver-400/60">Canais diretos</span>
+                <span className="label-tech text-silver-300">Canais diretos</span>
               </div>
 
-              <dl>
-                {channels.map((c) => (
-                  <div
-                    key={c.k}
-                    className="group border-b border-white/8 px-7 py-5 transition-colors duration-500 hover:bg-white/[0.03] sm:px-9"
+              <ul>
+                <li className="border-b border-white/8 px-7 py-5 sm:px-9">
+                  <a
+                    href={company.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="link-underline text-[15px] text-white"
                   >
-                    <dt className="label-tech text-silver-400/50">{c.k}</dt>
-                    <dd className="mt-2 text-[15px] text-white">
-                      {c.href ? (
-                        <a
-                          href={c.href}
-                          className="link-underline"
-                          {...(c.href.startsWith('http')
-                            ? { target: '_blank', rel: 'noopener noreferrer' }
-                            : {})}
-                        >
-                          {c.v}
-                        </a>
-                      ) : (
-                        c.v
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+                    {company.phone} · WhatsApp
+                  </a>
+                </li>
+                <li className="border-b border-white/8 px-7 py-5 sm:px-9">
+                  <a href={`mailto:${company.email}`} className="link-underline text-[15px] break-all text-white">
+                    {company.email}
+                  </a>
+                </li>
+                <li className="border-b border-white/8 px-7 py-5 text-[15px] text-white sm:px-9">
+                  <address className="not-italic">
+                    {company.address.split(' · ').map((part, i) => (
+                      <Fragment key={part}>
+                        {i > 0 && ' · '}
+                        <span className="whitespace-nowrap">{part}</span>
+                      </Fragment>
+                    ))}
+                  </address>
+                </li>
+                <li className="border-b border-white/8 px-7 py-5 text-[15px] text-white sm:px-9">
+                  {company.handle}
+                  {social.map((s) => (
+                    <span key={s.name}>
+                      {' · '}
+                      <a
+                        href={s.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="link-underline"
+                      >
+                        {s.name}
+                      </a>
+                    </span>
+                  ))}
+                </li>
+              </ul>
 
               <div className="px-7 py-6 sm:px-9">
-                <span className="label-tech block text-silver-400/50">Registro</span>
+                <span className="label-tech block text-silver-300">Registro</span>
                 <p className="mt-2 text-[13px] leading-relaxed text-silver-300">
                   {company.legal}
                   <br />

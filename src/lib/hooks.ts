@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import Lenis from 'lenis'
 
 /** Rolagem suave — inércia curta, sem a sensação "flutuante" de demo. */
-export function useSmoothScroll(enabled: boolean) {
+export function useSmoothScroll() {
   useEffect(() => {
-    if (!enabled) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     const lenis = new Lenis({
@@ -25,10 +24,11 @@ export function useSmoothScroll(enabled: boolean) {
       const target = (e.target as HTMLElement)?.closest?.('a[href^="#"]') as HTMLAnchorElement | null
       if (!target) return
       const id = target.getAttribute('href')!.slice(1)
-      const el = document.getElementById(id)
+      const el = id ? document.getElementById(id) : null
       if (!el) return
       e.preventDefault()
-      lenis.scrollTo(el, { offset: -72, duration: 1.3 })
+      history.replaceState(null, '', `#${id}`)
+      lenis.scrollTo(el, { offset: -72, duration: 1.1 })
     }
     document.addEventListener('click', onAnchor)
 
@@ -37,59 +37,51 @@ export function useSmoothScroll(enabled: boolean) {
       cancelAnimationFrame(raf)
       lenis.destroy()
     }
-  }, [enabled])
+  }, [])
 }
 
-/** Observador de entrada em viewport — dispara uma única vez. */
-export function useInView<T extends HTMLElement>(options?: {
-  threshold?: number
-  rootMargin?: string
-}) {
+/**
+ * Contador que parte do número final.
+ *
+ * O HTML pré-renderizado já traz o número final (é o que o Google lê).
+ * No navegador, se o bloco ainda está abaixo da dobra, o número é
+ * zerado e volta a subir quando entra na tela.
+ */
+export function useCounter<T extends HTMLElement>(target: number, duration = 1400) {
   const ref = useRef<T | null>(null)
-  const [inView, setInView] = useState(false)
+  const [value, setValue] = useState(target)
 
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const r = el.getBoundingClientRect()
+    if (r.top < window.innerHeight && r.bottom > 0) return // já visível: fica o número final
+
+    setValue(0)
+    let raf = 0
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true)
-          io.disconnect()
+        if (!entry.isIntersecting) return
+        io.disconnect()
+        const start = performance.now()
+        const tick = (now: number) => {
+          const p = Math.min(1, (now - start) / duration)
+          setValue(Math.round(target * (1 - Math.pow(1 - p, 4))))
+          if (p < 1) raf = requestAnimationFrame(tick)
         }
+        raf = requestAnimationFrame(tick)
       },
-      { threshold: options?.threshold ?? 0.2, rootMargin: options?.rootMargin ?? '0px 0px -8% 0px' },
+      { threshold: 0.3 },
     )
     io.observe(el)
-    return () => io.disconnect()
-  }, [options?.threshold, options?.rootMargin])
-
-  return [ref, inView] as const
-}
-
-/** Contador com desaceleração — usado nos indicadores. */
-export function useCounter(target: number, run: boolean, duration = 1600) {
-  const [value, setValue] = useState(0)
-
-  useEffect(() => {
-    if (!run) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setValue(target)
-      return
+    return () => {
+      io.disconnect()
+      cancelAnimationFrame(raf)
     }
-    let raf = 0
-    const start = performance.now()
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / duration)
-      const eased = 1 - Math.pow(1 - p, 4)
-      setValue(Math.round(target * eased))
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [target, run, duration])
+  }, [target, duration])
 
-  return value
+  return [ref, value] as const
 }
 
 /** Progresso de rolagem 0→1 da página inteira. */
@@ -117,24 +109,12 @@ export function useScrollProgress() {
   return p
 }
 
-export function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() =>
-    typeof window === 'undefined' ? false : window.matchMedia(query).matches,
-  )
-  useEffect(() => {
-    const mq = window.matchMedia(query)
-    const handler = () => setMatches(mq.matches)
-    handler()
-    mq.addEventListener('change', handler)
-    return () => mq.removeEventListener('change', handler)
-  }, [query])
-  return matches
-}
-
-/** Seção ativa para a navegação. */
-export function useActiveSection(ids: string[]) {
+/** Seção ativa para a navegação (só na home). */
+export function useActiveSection(ids: readonly string[], enabled: boolean) {
   const [active, setActive] = useState<string | null>(null)
+  const key = ids.join('|')
   useEffect(() => {
+    if (!enabled) return
     const io = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -144,11 +124,11 @@ export function useActiveSection(ids: string[]) {
       },
       { rootMargin: '-45% 0px -45% 0px', threshold: [0, 0.25, 0.5, 1] },
     )
-    ids.forEach((id) => {
+    key.split('|').forEach((id) => {
       const el = document.getElementById(id)
       if (el) io.observe(el)
     })
     return () => io.disconnect()
-  }, [ids.join('|')])
+  }, [key, enabled])
   return active
 }

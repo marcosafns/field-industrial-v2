@@ -1,5 +1,9 @@
 # Field Industrial — hospedagem Apache
-# A página é única: qualquer rota desconhecida cai no index.html.
+# Cada página é um HTML pré-renderizado (ex.: /cases → cases.html).
+# Endereços públicos sem ".html" e sem barra final.
+
+DirectoryIndex index.html
+DirectorySlash Off
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
@@ -10,14 +14,27 @@
   RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
 
-  # Arquivo ou pasta existente é servido como está
-  RewriteCond %{REQUEST_FILENAME} -f [OR]
-  RewriteCond %{REQUEST_FILENAME} -d
-  RewriteRule ^ - [L]
+  # /pagina.html → /pagina (e /index.html → /)
+  RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+  RewriteRule ^ / [R=301,L]
+  RewriteCond %{THE_REQUEST} \s/+([^\s?]+?)\.html[\s?] [NC]
+  RewriteRule ^ /%1 [R=301,L]
 
-  # Resto vai para a página
-  RewriteRule . /index.html [L]
+  # Barra final → sem barra (/cases/ → /cases)
+  RewriteCond %{REQUEST_URI} ^/(.+)/$
+  RewriteRule ^ /%1 [R=301,L]
+
+  # /pagina → pagina.html (vem antes da pasta: /cases é página e também pasta)
+  RewriteCond %{REQUEST_FILENAME}.html -f
+  RewriteRule ^(.+)$ $1.html [L]
+
+  # Arquivo existente é servido como está
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
 </IfModule>
+
+# Endereço desconhecido: mostra a home (com status 404)
+ErrorDocument 404 /index.html
 
 # ------------------------------------------------------------------
 # Compressão
@@ -58,9 +75,9 @@
 # ------------------------------------------------------------------
 <IfModule mod_mime.c>
   AddType image/svg+xml .svg
+  AddType image/webp .webp
   AddType application/json .json
   AddType font/woff2 .woff2
 </IfModule>
 
-ErrorDocument 404 /index.html
 Options -Indexes

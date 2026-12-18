@@ -8,6 +8,8 @@
  * isométrica (~ -30°), como no símbolo impresso.
  */
 
+import { useId } from 'react'
+
 export const MARK_VIEWBOX = '0 0 700 1350'
 
 /** Placa naval (traseira) */
@@ -24,10 +26,9 @@ type Props = {
   title?: string
 }
 
-let uid = 0
-
 export function FieldMark({ className, variant = 'brand', title }: Props) {
-  const id = `fm${(uid = (uid + 1) % 1e6)}`
+  /* useId: o mesmo id no HTML pré-renderizado e no navegador */
+  const id = `fm${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 
   return (
     <svg

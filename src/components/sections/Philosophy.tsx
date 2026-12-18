@@ -1,83 +1,51 @@
 import { philosophy, segments } from '../../data/content'
-import { Fade, Headline, ParallaxFigure } from '../ui/primitives'
+import { Fade, Headline, SectionRule } from '../ui/primitives'
 
-export function Philosophy() {
+/** Missão, visão e valores + segmentos atendidos. */
+export function Philosophy({ index }: { index: string }) {
   return (
-    <section className="relative bg-navy-900 py-24 sm:py-32 lg:py-40">
+    <section id="filosofia" className="relative bg-navy-900 py-24 sm:py-32 lg:py-40">
       <div aria-hidden className="grid-field absolute inset-0 opacity-[0.22]" />
 
       <div className="shell relative">
-        <div className="flex items-center gap-5 pb-12 sm:pb-16">
-          <span className="label-tech text-accent">{philosophy.kicker}</span>
-          <span aria-hidden className="h-px flex-1 bg-white/12" />
-          <span className="label-tech hidden text-silver-400/60 sm:block">Princípios</span>
-        </div>
+        <SectionRule index={index} label={philosophy.kicker} />
 
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-          {/* Retrato lateral */}
-          <Fade className="lg:col-span-4">
-            <ParallaxFigure
-              src="/media/engineering-study.jpg"
-              alt="Silhueta de engenheira desenvolvendo equacionamento técnico em quadro"
-              className="aspect-[4/5] bevel-tr sm:aspect-[16/9] lg:aspect-[3/4]"
-              strength={40}
-            />
-            <div className="mt-5 border-l border-accent pl-4">
-              <span className="label-tech text-silver-400/60">Método</span>
-              <p className="mt-2 text-[13px] leading-relaxed text-silver-300/80">
-                Planejar é reduzir as incertezas a um nível aceitável para a tomada de decisão.
-              </p>
-            </div>
-          </Fade>
+          <h2 className="text-white lg:col-span-4">
+            <Headline lines={philosophy.headline} size="clamp(1.9rem, 3.6vw, 3.1rem)" />
+          </h2>
 
-          {/* Missão · Visão · Propósito */}
-          <div className="lg:col-span-8">
-            <h2 className="text-white">
-              <Headline lines={philosophy.headline} size="clamp(1.9rem, 3.6vw, 3.1rem)" />
-            </h2>
-
-            <Fade delay={0.12}>
-              <p className="mt-6 max-w-[36rem] text-[15.5px] leading-relaxed text-silver-300/80">
-                {philosophy.lede}
-              </p>
-            </Fade>
-
-            <div className="mt-10 grid gap-px bg-white/10 sm:grid-cols-3">
-              {philosophy.cards.map((c, i) => (
-                <Fade key={c.label} delay={0.08 * i}>
-                  <article className="group relative h-full bg-navy-900 px-6 pt-8 pb-9 transition-colors duration-500 hover:bg-navy-800">
-                    <span
-                      aria-hidden
-                      className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-accent transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100"
-                    />
-                    <h3 className="display text-[1.05rem] tracking-[0.14em] text-white uppercase">
-                      {c.label}
-                    </h3>
-                    <p className="mt-4 text-[13.5px] leading-relaxed text-silver-300/75">{c.text}</p>
-                  </article>
-                </Fade>
-              ))}
-            </div>
+          {/* Missão · Visão */}
+          <div className="grid gap-px bg-white/10 sm:grid-cols-2 lg:col-span-8">
+            {philosophy.cards.map((c) => (
+              <Fade
+                key={c.label}
+                as="article"
+                className="group relative h-full bg-navy-900 px-6 pt-8 pb-9 transition-colors duration-500 hover:bg-navy-800 sm:px-8"
+              >
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-accent transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100"
+                />
+                <h3 className="display text-[1.05rem] tracking-[0.14em] text-white uppercase">
+                  {c.label}
+                </h3>
+                <p className="mt-4 text-[15px] leading-relaxed text-silver-200">{c.text}</p>
+              </Fade>
+            ))}
           </div>
         </div>
 
         {/* Valores */}
-        <div className="mt-20 border-t border-white/10 pt-12 sm:mt-28">
-          <span className="label-tech text-silver-400/60">Nossos valores</span>
-          <ul className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-20 border-t border-white/10 pt-12 sm:mt-24">
+          <h3 className="label-tech text-silver-300">Nossos valores</h3>
+          <ul className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-5">
             {philosophy.values.map((v, i) => (
-              <Fade key={v.title} delay={(i % 4) * 0.06}>
-                <li className="group flex gap-4">
-                  <span className="label-tech mt-1 shrink-0 text-accent/70">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <span>
-                    <span className="block text-[14.5px] font-medium text-white">{v.title}</span>
-                    <span className="mt-1 block text-[13px] leading-relaxed text-silver-400/80">
-                      {v.desc}
-                    </span>
-                  </span>
-                </li>
+              <Fade key={v} as="li" className="flex gap-4 border-t border-white/10 pt-5">
+                <span aria-hidden className="label-tech mt-1 shrink-0 text-accent">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="text-[15px] font-medium leading-snug text-white">{v}</span>
               </Fade>
             ))}
           </ul>
@@ -86,14 +54,17 @@ export function Philosophy() {
         {/* Segmentos atendidos */}
         <div className="mt-16 border-t border-white/10 pt-10">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-4">
-            <span className="label-tech mr-2 text-silver-400/60">Segmentos</span>
-            {segments.map((s, i) => (
-              <Fade key={s} delay={i * 0.04}>
-                <span className="border border-white/15 px-4 py-2 text-[12.5px] text-silver-200 transition-colors duration-400 hover:border-accent/60 hover:text-white">
+            <h3 className="label-tech mr-2 text-silver-300">Segmentos</h3>
+            <ul className="flex flex-wrap gap-3">
+              {segments.map((s) => (
+                <li
+                  key={s}
+                  className="border border-white/15 px-4 py-2 text-[13px] text-silver-200 transition-colors duration-400 hover:border-accent/60 hover:text-white"
+                >
                   {s}
-                </span>
-              </Fade>
-            ))}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </div>

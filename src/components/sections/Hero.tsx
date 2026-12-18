@@ -1,8 +1,10 @@
 import { motion, useScroll, useTransform } from 'motion/react'
 import { useRef } from 'react'
-import { company, hero } from '../../data/content'
+import { company, cta, hero, media } from '../../data/content'
+import { FieldMark } from '../brand/FieldMark'
+import { Accent, ActionLink } from '../ui/primitives'
 
-export function Hero({ ready }: { ready: boolean }) {
+export function Hero() {
   const ref = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
 
@@ -11,28 +13,43 @@ export function Hero({ ready }: { ready: boolean }) {
   const contentY = useTransform(scrollYProgress, [0, 1], [0, 130])
   const contentFade = useTransform(scrollYProgress, [0, 0.72], [1, 0])
 
-  const enter = (delay: number) => ({
-    initial: { y: '110%' },
-    animate: { y: ready ? '0%' : '110%' },
-    transition: { duration: 1.15, ease: [0.16, 1, 0.3, 1] as const, delay },
-  })
-
   return (
     <section
       id="topo"
       ref={ref}
       className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden"
     >
-      {/* Fundo */}
-      <motion.div style={{ y: imageY, scale: imageScale }} className="absolute inset-0 -z-20">
-        <img
-          src="/media/hero.jpg"
-          alt="Estrutura metálica industrial ao entardecer, com iluminação de trabalho"
-          className="h-full w-full object-cover object-center"
-          fetchPriority="high"
-          decoding="async"
-        />
-      </motion.div>
+      {/* Fundo: foto real da Field quando houver; até lá, o grafismo da marca */}
+      {media.hero ? (
+        <motion.div style={{ y: imageY, scale: imageScale }} className="absolute inset-0 -z-20">
+          <img
+            src={media.hero.src}
+            alt={media.hero.alt}
+            width={media.hero.width}
+            height={media.hero.height}
+            className="h-full w-full object-cover object-center"
+            fetchPriority="high"
+            decoding="async"
+          />
+        </motion.div>
+      ) : (
+        <div aria-hidden className="absolute inset-0 -z-20 bg-gradient-to-br from-navy-800 via-navy-900 to-ink">
+          <svg
+            viewBox="0 0 400 900"
+            preserveAspectRatio="xMaxYMid slice"
+            className="absolute top-0 right-0 h-full w-[70%] sm:w-[52%]"
+            fill="none"
+          >
+            <path d="M40 -60 L400 450 L40 960" stroke="#EF5A18" strokeOpacity="0.55" strokeWidth="1.5" />
+            <path d="M120 -60 L480 450 L120 960" stroke="#8B95A1" strokeOpacity="0.18" strokeWidth="1" />
+            <path d="M200 -60 L560 450 L200 960" stroke="#8B95A1" strokeOpacity="0.1" strokeWidth="1" />
+          </svg>
+          <FieldMark
+            variant="mono"
+            className="absolute top-1/2 right-[6%] hidden h-[62%] w-auto -translate-y-1/2 text-white opacity-[0.06] lg:block"
+          />
+        </div>
+      )}
 
       <div
         aria-hidden
@@ -55,79 +72,57 @@ export function Hero({ ready }: { ready: boolean }) {
       {/* Conteúdo */}
       <motion.div
         style={{ y: contentY, opacity: contentFade }}
-        className="shell relative pt-[calc(var(--header-h-top)+2rem)] pb-14 sm:pb-20"
+        className="shell relative pt-[calc(var(--header-h-top)+1.5rem)] pb-10 sm:pb-20"
       >
         <div className="max-w-[62rem]">
-          <span className="block overflow-hidden">
-            <motion.span
-              {...enter(0.15)}
-              className="label-tech flex items-center gap-3 text-silver-300/80"
-            >
+          <h1>
+            <span className="label-tech flex items-center gap-3 text-silver-300">
               <span aria-hidden className="h-px w-8 bg-accent" />
               {hero.eyebrow}
-            </motion.span>
-          </span>
-
-          <h1 className="mt-7 sm:mt-9">
-            {hero.headline.map((line, i) => (
-              <span key={line} className="block overflow-hidden py-[0.06em] -my-[0.06em]">
-                <motion.span
-                  {...enter(0.3 + i * 0.1)}
-                  className="display block text-white"
-                  style={{ fontSize: 'clamp(2.35rem, 7.4vw, 6.75rem)' }}
-                >
-                  {line.split(/\*(.+?)\*/g).map((chunk, j) =>
-                    j % 2 === 1 ? (
-                      <span key={j} className="text-accent">
-                        {chunk}
-                      </span>
-                    ) : (
-                      <span key={j}>{chunk}</span>
-                    ),
-                  )}
-                </motion.span>
-              </span>
-            ))}
+            </span>{' '}
+            <span
+              className="display mt-6 block text-white sm:mt-9"
+              style={{ fontSize: 'clamp(2.15rem, 5.4vw, 5.5rem)' }}
+            >
+              {hero.headline.map((line, i) => (
+                <span key={line} className="block">
+                  <Accent text={line} />
+                  {i < hero.headline.length - 1 && ' '}
+                </span>
+              ))}
+            </span>
           </h1>
         </div>
 
-        <div className="mt-10 grid gap-10 border-t border-white/12 pt-8 sm:mt-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: ready ? 1 : 0, y: ready ? 0 : 20 }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.75 }}
-            className="lede max-w-[46rem] text-silver-300"
-          >
-            {hero.body}
-          </motion.p>
+        <div className="mt-8 grid gap-8 border-t border-white/12 pt-7 sm:mt-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16 lg:pr-20">
+          <div>
+            <p className="lede max-w-[46rem] text-silver-300">{hero.body}</p>
 
-          <motion.dl
-            initial={{ opacity: 0 }}
-            animate={{ opacity: ready ? 1 : 0 }}
-            transition={{ duration: 0.9, delay: 0.95 }}
-            className="flex flex-wrap gap-x-10 gap-y-5 lg:flex-nowrap"
-          >
-            {hero.meta.map((m) => (
-              <div key={m.k} className="border-l border-white/15 pl-4">
-                <dt className="label-tech text-silver-400/60">{m.k}</dt>
-                <dd className="mt-1.5 text-[13px] whitespace-nowrap text-silver-200">{m.v}</dd>
-              </div>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+              <ActionLink href={company.whatsapp} external icon="whatsapp" className="justify-center">
+                {cta.whatsapp}
+              </ActionLink>
+              <ActionLink href="/cases" variant="ghost" className="justify-center text-white">
+                {cta.cases}
+              </ActionLink>
+            </div>
+          </div>
+
+          <ul className="flex flex-wrap gap-x-8 gap-y-4 lg:flex-col lg:flex-nowrap">
+            {hero.facts.map((f) => (
+              <li
+                key={f}
+                className="border-l border-white/20 pl-4 text-[13px] whitespace-nowrap text-silver-200"
+              >
+                {f}
+              </li>
             ))}
-          </motion.dl>
+          </ul>
         </div>
 
         {/* Rodapé do herói */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: ready ? 1 : 0 }}
-          transition={{ duration: 1, delay: 1.15 }}
-          className="mt-12 flex items-center justify-between gap-6 sm:mt-16"
-        >
-          <a
-            href="#empresa"
-            className="group flex items-center gap-4"
-            aria-label="Rolar para a próxima seção"
-          >
+        <div className="mt-12 hidden items-center justify-between gap-6 sm:mt-16 sm:flex">
+          <a href="#empresa" className="group flex items-center gap-4" aria-label="Rolar para a próxima seção">
             <span className="relative grid h-11 w-11 place-items-center overflow-hidden border border-white/20">
               <span
                 aria-hidden
@@ -137,17 +132,15 @@ export function Hero({ ready }: { ready: boolean }) {
                 <path d="M5 0v14M1 10l4 4 4-4" stroke="currentColor" strokeWidth="1.3" />
               </svg>
             </span>
-            <span className="label-tech text-silver-400/70 transition-colors group-hover:text-white">
+            <span className="label-tech text-silver-300 transition-colors group-hover:text-white">
               Conheça a Field
             </span>
           </a>
 
-          <span className="label-tech hidden text-right text-silver-400/50 sm:block">
-            {company.tagline.split(' into ')[0]}{' '}
-            <span className="text-accent">into</span>{' '}
-            {company.tagline.split(' into ')[1]}
+          <span className="label-tech hidden text-right text-silver-400 md:block">
+            {company.signature}
           </span>
-        </motion.div>
+        </div>
       </motion.div>
     </section>
   )

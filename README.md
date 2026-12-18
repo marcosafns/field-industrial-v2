@@ -1,105 +1,123 @@
 # Field Industrial — site institucional (v2)
 
-Reconstrução completa da presença digital da Field Industrial: página única,
-foco em performance e em fidelidade à identidade visual 2027 (rev. 01).
+Site da Field Industrial: 12 páginas pré-renderizadas (home, 5 serviços,
+lista de cases, 4 páginas de case e responsável técnico), foco em performance,
+SEO local e fidelidade à identidade visual 2027.
+
+Conteúdo conforme o documento "Site Field Industrial – alterações para o
+programador" (18/12/2026), baseado na Apresentação Institucional 2027 e no
+Portfólio 2027. Fabricação e montagem aparecem sempre "com parceiros sob
+gestão e garantia da Field".
 
 ## Stack
 
-| Camada    | Escolha                                    |
-| --------- | ------------------------------------------ |
-| Build     | Vite 8 + TypeScript                        |
-| UI        | React 19                                   |
-| Estilo    | Tailwind CSS v4 (tokens em `@theme`)       |
-| Animação  | `motion` (Framer Motion)                   |
-| Rolagem   | `lenis`                                    |
-
-Sem biblioteca de componentes: toda a interface é própria, para que o site não
-carregue a aparência genérica de um template.
+| Camada    | Escolha                                            |
+| --------- | -------------------------------------------------- |
+| Build     | Vite 8 + TypeScript, pré-renderização própria      |
+| UI        | React 19 (renderizado no build, hidratado no navegador) |
+| Estilo    | Tailwind CSS v4 (tokens em `@theme`)               |
+| Animação  | `motion` (Framer Motion)                           |
+| Rolagem   | `lenis`                                            |
 
 ## Rodando
 
 ```bash
 npm install
-npm run dev      # servidor de desenvolvimento
-npm run build    # gera dist/
+npm run dev      # servidor de desenvolvimento (renderiza no navegador)
+npm run build    # gera dist/ com um HTML por página + sitemap.xml
 npm run preview  # serve o build de produção
+```
+
+Variáveis opcionais no build:
+
+```bash
+GA_MEASUREMENT_ID=G-XXXXXXXXXX   # instala o Google Analytics 4 em todas as páginas
+GSC_VERIFICATION=xxxxxxxx        # meta tag de verificação do Search Console
 ```
 
 ## Estrutura
 
 ```
 src/
-├─ data/content.ts        # todo o conteúdo editorial em um único lugar
-├─ styles/index.css       # tokens de marca, utilitários e base
-├─ lib/hooks.ts           # rolagem suave, viewport, contadores, seção ativa
+├─ data/
+│  ├─ content.ts      # empresa, menu, textos da home, imagens reais (media)
+│  ├─ servicos.ts     # as 5 páginas de serviço
+│  ├─ cases.ts        # os cases (desafio, solução, números, entregas)
+│  ├─ responsavel.ts  # página do responsável técnico
+│  └─ seo.ts          # rotas, title/description, og, dados estruturados
 ├─ components/
-│  ├─ brand/FieldMark.tsx # símbolo vetorizado + lockup do logotipo
-│  ├─ Preloader.tsx       # abertura: a marca é construída passo a passo
-│  ├─ Header.tsx · Footer.tsx
-│  └─ sections/           # um arquivo por capítulo da página
-└─ App.tsx
-public/media/             # fotografia e logotipos de clientes
+│  ├─ sections/       # seções da home
+│  ├─ pages/          # modelos de página de serviço, case, /cases e responsável
+│  ├─ Header.tsx · Footer.tsx · WhatsAppFab.tsx
+│  └─ ui/primitives.tsx
+├─ lib/               # rolagem, contadores, entrada dos blocos, rotas, Analytics
+├─ entry-client.tsx   # navegador
+└─ entry-server.tsx   # build (pré-renderização)
+scripts/prerender.mjs # grava dist/<rota>.html e o sitemap
+public/media/         # fotos reais, logos de clientes, imagem de compartilhamento
 ```
 
 ### Onde editar o quê
 
-- **Texto, números, contatos, lista de clientes** → `src/data/content.ts`.
-  Nenhuma cópia está embutida nos componentes.
+- **Textos, números, contatos** → `src/data/*.ts`. Nenhum texto fica nos componentes.
+- **Título e descrição de cada página** → `src/data/seo.ts`.
+- **Nova página de serviço ou de case** → acrescentar em `servicos.ts` ou
+  `cases.ts` e a rota em `seo.ts`; o modelo de página é o mesmo.
 - **Cores, tipografia, medidas** → bloco `@theme` em `src/styles/index.css`.
-- **Símbolo da marca** → `src/components/brand/FieldMark.tsx`. O símbolo é
-  vetor puro (duas placas + rasgo do "F"), então escala sem perda, adapta-se a
-  fundo claro ou escuro e é o mesmo desenho usado no favicon e na animação de
-  abertura.
 
-## Sistema de design
+### Imagens
 
-**Cores** — grafite `#05080C`, naval `#04101F`, aço `#46586B`, prata `#C9CED5`,
-papel `#F4F5F7` e o laranja industrial `#EF5A18`, usado com parcimônia: réguas,
-índices e uma palavra por título.
+Só fotos reais da Field (portfólio 2027 e pasta 05 Marketing). Enquanto uma
+foto não chega, o lugar dela mostra o grafismo da marca — nunca foto de banco
+ou gerada por IA.
 
-**Tipografia** — `Archivo` (eixo de largura variável) nos títulos, ecoando o
-lettering expandido do logotipo; `IBM Plex Sans` no texto corrido;
-`IBM Plex Mono` nos micro-rótulos técnicos.
+Para publicar uma foto: salve em `public/media/` em WebP (máx. 200 KB) e
+preencha o campo correspondente:
 
-**Divisórias** — cada capítulo abre com uma régua indexada (`01 — QUEM SOMOS`),
-no espírito de um carimbo de prancha de engenharia, e a página alterna entre
-fundo escuro e papel para marcar a virada de assunto.
+| Onde                        | Campo                                    |
+| --------------------------- | ---------------------------------------- |
+| Hero                        | `media.hero` (content.ts)                |
+| Quem somos                  | `media.about`                            |
+| De ponta a ponta (3 cards)  | `media.flowProjeto`, `flowFabricacao`, `flowPartida` |
+| Responsável técnico         | `media.fernando` (hoje: retrato antigo)  |
+| Páginas de serviço          | `images` de cada serviço (servicos.ts)   |
+| Páginas de case             | `images` de cada case (cases.ts)         |
+| Compartilhamento (og:image) | `OG_IMAGE` (seo.ts), 1200 × 630 px       |
 
-**Cantos chanfrados** (`bevel-sm`, `bevel-tr`) citam o corte das placas do
-símbolo — é o detalhe que amarra cartões, botões e imagens à marca.
-
-## Publicação
-
-Produção: **https://field-industrial.vercel.app**
-
-```bash
-npx vercel deploy --prod
-```
-
-O URL específico de cada deploy (`…-km-sites.vercel.app`) fica atrás do login
-da Vercel; o link para compartilhar é sempre o alias de produção acima.
+Regras: fotos de trabalho anterior à Field só na página do responsável
+técnico, com a nota "Experiência do responsável técnico, anterior à Field
+Industrial"; desenhos de cliente nunca — no lugar, ilustrações de escopo com a
+nota "Ilustrações de escopo. Os desenhos de clientes são confidenciais."
 
 ## Decisões que valem registro
 
-- **Abertura em cinco etapas** (`Preloader.tsx`): canteiro → traçado dos
-  contornos → corte do rasgo do "F" → montagem das placas → acabamento e
-  assinatura. Toda a coreografia deriva de um único progresso 0→1, então
-  mudar `DURATION` não dessincroniza nada. Clique pula a sequência.
-- **Títulos vêm quebrados do conteúdo** (`headline: string[]`): a quebra de
-  linha é decisão editorial, não acidente de largura. Trecho entre
+- **Pré-renderização**: cada endereço sai com HTML completo (título,
+  descrição, H1, conteúdo e números finais). O Google não depende de
+  JavaScript para ler a página.
+- **Entrada dos blocos só por opacidade, 0,3 s** (`lib/reveal.ts`): o
+  conteúdo já vem visível no HTML; só o que está abaixo da dobra é escondido
+  depois que a página abre e reaparece ao entrar na tela.
+- **Contadores** partem do número final no HTML e só animam se estiverem
+  abaixo da dobra.
+- **Endereços sem `.html` e sem barra final**: `vercel.json` (`cleanUrls`) e
+  `public/.htaccess` (Apache) fazem `/cases` → `cases.html`.
+- **Títulos vêm quebrados do conteúdo** (`headline: string[]`); trecho entre
   *asteriscos* recebe o acento laranja.
-- **Animação sob máscara**: o gatilho de viewport fica sempre no elemento que
-  recorta, nunca no conteúdo deslocado — um filho empurrado para fora do
-  recorte tem área de interseção zero e o `IntersectionObserver` nunca
-  dispararia.
-- **Acentuação**: máscaras de revelação recebem folga vertical (`py`/`-my`)
-  para não cortar o topo de maiúsculas acentuadas (Ã, Ç, É).
-- **`prefers-reduced-motion`** é respeitado: paralaxe, contadores e a abertura
-  degradam para estados finais imediatos.
-- **Imagens** foram recomprimidas e curadas; o conjunto inteiro pesa ~2,3 MB.
-  O herói é pré-carregado com `fetchpriority="high"`.
+- **`prefers-reduced-motion`** é respeitado.
 
-## Conteúdo
+## Publicação
 
-Textos originados do site atual (fieldindustrial.com.br) e da Apresentação
-Institucional Field Industrial 2027 rev. 01.
+fieldindustrial.com.br passa pela Cloudflare (DNS) e é servido pela
+hospedagem HostLP (Apache). Não há deploy automático: a publicação é o envio
+dos arquivos.
+
+1. `npm run build` — com `GA_MEASUREMENT_ID` definido, para o Analytics entrar.
+2. Enviar **todo** o conteúdo de `dist/` para a pasta pública do site na
+   HostLP, substituindo o que existe. Inclui o `.htaccess`, que é um arquivo
+   oculto: sem ele `/cases` e as outras páginas dão 404.
+3. Remover da hospedagem o que não existe mais em `dist/` (fotos antigas em
+   `media/`, a pasta `assets/` anterior).
+4. Na Cloudflare, *Purge everything* para ninguém ficar com a versão antiga.
+
+A cópia em https://field-industrial.vercel.app é da publicação antiga;
+`npx vercel deploy --prod` a atualiza.

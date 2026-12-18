@@ -28,6 +28,8 @@
   --color-accent: #ef5a18;
   --color-accent-600: #d24a10;
   --color-accent-300: #ff8a4d;
+  /* laranja para texto pequeno sobre fundo claro (contraste AA 5:1) */
+  --color-accent-700: #b84010;
 
   /* Tipografia */
   --font-display: 'Archivo', system-ui, sans-serif;
@@ -45,8 +47,15 @@
   --rule: color-mix(in oklab, #46586b 34%, transparent);
   --rule-light: color-mix(in oklab, #05080c 12%, transparent);
   --header-h: 62px;
-  /* altura do cabeçalho no topo da página: barra utilitária + barra principal */
-  --header-h-top: 116px;
+  /* altura do cabeçalho no topo da página: barra principal (celular) */
+  --header-h-top: 78px;
+}
+
+/* a partir do tablet, soma a barra utilitária de contato */
+@media (min-width: 768px) {
+  :root {
+    --header-h-top: 116px;
+  }
 }
 
 /* ============================================================
@@ -81,6 +90,11 @@
 
   body[data-locked='true'] {
     overflow: hidden;
+  }
+
+  /* âncoras (#empresa, #contato…) não ficam sob o cabeçalho fixo */
+  [id] {
+    scroll-margin-top: 80px;
   }
 
   h1,
@@ -236,6 +250,20 @@
 
 .marquee:hover .marquee-track {
   animation-play-state: paused;
+}
+
+/* Entrada dos blocos — só opacidade, 0,3 s (ver src/lib/reveal.ts).
+   Sem JavaScript, nada fica escondido. */
+[data-reveal] {
+  transition: opacity 0.3s ease-out;
+}
+[data-reveal='out'] {
+  opacity: 0;
+}
+
+/* Botão flutuante some com o menu do celular aberto */
+body[data-menu='open'] .whatsapp-fab {
+  display: none;
 }
 
 /* Sublinhado que se desenha do próprio ponto */
